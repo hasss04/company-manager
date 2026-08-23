@@ -13,7 +13,7 @@ body {
 }
 
 .page {
-  max-width: 960px;
+  max-width: 1000px;
   margin: 0 auto;
   padding: 3rem 1.5rem;
 }
@@ -87,12 +87,13 @@ body {
   font-size: 0.75rem;
 }
 
-/* Filter Controls Bar */
+/* Filter Controls Toolbar */
 .filter-bar {
   display: flex;
   gap: 0.75rem;
   margin-bottom: 1.25rem;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .search-box {

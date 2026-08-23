@@ -40,7 +40,7 @@ export default function CompanyTable({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          padding: "0.85rem 1rem",
+          padding: "0.85rem 1.25rem",
           background: "#ffffff",
           borderBottom: "1px solid #e2e8f0",
           fontSize: "0.85rem",
@@ -53,7 +53,7 @@ export default function CompanyTable({
           style={{
             background: "#f1f5f9",
             color: "#0f172a",
-            padding: "0.2rem 0.6rem",
+            padding: "0.25rem 0.65rem",
             borderRadius: "9999px",
             fontSize: "0.75rem",
             fontWeight: 700,
@@ -91,7 +91,7 @@ export default function CompanyTable({
                   >
                     {rowNumber}
                   </td>
-                  <td style={{ fontWeight: 500 }}>{c.companyName}</td>
+                  <td style={{ fontWeight: 500, color: "#0f172a" }}>{c.companyName}</td>
                   <td>
                     {c.website ? (
                       <a
@@ -107,12 +107,12 @@ export default function CompanyTable({
                     )}
                   </td>
                   <td>{c.industry || <span className="muted">—</span>}</td>
-                  <td>
+                  <td style={{ fontVariantNumeric: "tabular-nums" }}>
                     {c.employeeCount !== null && c.employeeCount !== undefined
                       ? c.employeeCount.toLocaleString()
                       : <span className="muted">—</span>}
                   </td>
-                  <td style={{ color: "#64748b" }}>
+                  <td style={{ color: "#64748b", fontSize: "0.8125rem" }}>
                     {new Date(c.createdAt).toLocaleDateString("en-US", {
                       year: "numeric",
                       month: "short",

@@ -8,10 +8,15 @@ import CompanyTable from "@/components/CompanyTable";
 
 const ITEMS_PER_PAGE = 5;
 
+type SortOption = "NEWEST" | "OLDEST" | "EMP_DESC" | "EMP_ASC" | "NAME_ASC";
+type EmployeeRange = "ALL" | "1-50" | "51-500" | "501-5000" | "5000+";
+
 export default function HomePage() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [search, setSearch] = useState("");
   const [selectedIndustry, setSelectedIndustry] = useState("ALL");
+  const [selectedRange, setSelectedRange] = useState<EmployeeRange>("ALL");
+  const [sortBy, setSortBy] = useState<SortOption>("NEWEST");
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -38,7 +43,7 @@ export default function HomePage() {
     return () => clearTimeout(timeout);
   }, [search, loadCompanies]);
 
-  // Extract unique industries for dynamic filtering dropdown
+  // Extract unique industries for dynamic filter dropdown
   const industries = useMemo(() => {
     const set = new Set<string>();
     companies.forEach((c) => {
@@ -49,24 +54,62 @@ export default function HomePage() {
     return Array.from(set).sort();
   }, [companies]);
 
-  // Filtered dataset
-  const filteredCompanies = useMemo(() => {
-    if (selectedIndustry === "ALL") return companies;
-    return companies.filter((c) => c.industry === selectedIndustry);
-  }, [companies, selectedIndustry]);
+  // Combined Filtering + Sorting pipeline
+  const processedCompanies = useMemo(() => {
+    let result = [...companies];
+
+    // Industry Filter
+    if (selectedIndustry !== "ALL") {
+      result = result.filter((c) => c.industry === selectedIndustry);
+    }
+
+    // Employee Range Filter
+    if (selectedRange !== "ALL") {
+      result = result.filter((c) => {
+        const count = c.employeeCount ?? 0;
+        if (selectedRange === "1-50") return count >= 1 && count <= 50;
+        if (selectedRange === "51-500") return count >= 51 && count <= 500;
+        if (selectedRange === "501-5000") return count >= 501 && count <= 5000;
+        if (selectedRange === "5000+") return count > 5000;
+        return true;
+      });
+    }
+
+    // Multi-Criteria Sorting
+    result.sort((a, b) => {
+      if (sortBy === "NEWEST") {
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+      if (sortBy === "OLDEST") {
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      }
+      if (sortBy === "EMP_DESC") {
+        return (b.employeeCount ?? 0) - (a.employeeCount ?? 0);
+      }
+      if (sortBy === "EMP_ASC") {
+        return (a.employeeCount ?? 0) - (b.employeeCount ?? 0);
+      }
+      if (sortBy === "NAME_ASC") {
+        return a.companyName.localeCompare(b.companyName);
+      }
+      return 0;
+    });
+
+    return result;
+  }, [companies, selectedIndustry, selectedRange, sortBy]);
 
   // Pagination calculation
-  const totalPages = Math.max(1, Math.ceil(filteredCompanies.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(processedCompanies.length / ITEMS_PER_PAGE));
 
   const paginatedCompanies = useMemo(() => {
     const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredCompanies.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredCompanies, currentPage]);
+    return processedCompanies.slice(start, start + ITEMS_PER_PAGE);
+  }, [processedCompanies, currentPage]);
 
-  // Reset to page 1 on filter or search changes
+  // Reset to page 1 whenever search, filters, or sort criteria change
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, selectedIndustry]);
+  }, [search, selectedIndustry, selectedRange, sortBy]);
 
   async function handleCreate(input: CreateCompanyInput) {
     setSubmitting(true);
@@ -105,7 +148,7 @@ export default function HomePage() {
 
       <CompanyForm onSubmit={handleCreate} submitting={submitting} />
 
-      {/* Filter and Search Bar */}
+      {/* Filter and Sorting Toolbar */}
       <div className="filter-bar">
         <div className="search-box">
           <input
@@ -115,17 +158,44 @@ export default function HomePage() {
           />
         </div>
 
+        {/* Industry Filter */}
         <select
           className="filter-select"
           value={selectedIndustry}
           onChange={(e) => setSelectedIndustry(e.target.value)}
         >
-          <option value="ALL">All Industries ({companies.length})</option>
+          <option value="ALL">All Industries</option>
           {industries.map((ind) => (
             <option key={ind} value={ind}>
               {ind}
             </option>
           ))}
+        </select>
+
+        {/* Employee Range Filter */}
+        <select
+          className="filter-select"
+          value={selectedRange}
+          onChange={(e) => setSelectedRange(e.target.value as EmployeeRange)}
+        >
+          <option value="ALL">All Team Sizes</option>
+          <option value="1-50">1 - 50 employees</option>
+          <option value="51-500">51 - 500 employees</option>
+          <option value="501-5000">501 - 5,000 employees</option>
+          <option value="5000+">5,000+ employees</option>
+        </select>
+
+        {/* Sorting Dropdown */}
+        <select
+          className="filter-select"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as SortOption)}
+        >
+          <option value="NEWEST">Sort: Newest Added First</option>
+          <option value="OLDEST">Sort: Oldest Added First</option>
+          <option value="EMP_DESC">Sort: Employees (High to Low)</option>
+          <option value="EMP_ASC">Sort: Employees (Low to High)</option>
+          <option value="NAME_ASC">Sort: Name (A to Z)</option>
         </select>
       </div>
 
@@ -136,7 +206,8 @@ export default function HomePage() {
           deletingId={deletingId}
           currentPage={currentPage}
           totalPages={totalPages}
-          totalResults={filteredCompanies.length}
+          totalResults={processedCompanies.length}
+          pageSize={ITEMS_PER_PAGE}
           onPageChange={setCurrentPage}
           onDelete={handleDelete}
         />
